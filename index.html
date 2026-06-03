@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PATTERN RETRIEVAL // WALLET IDENTITY PORTRAIT</title>
+  <meta name="description" content="Your wallet address is your identity. Deterministic ASCII portrait generator — same address always retrieves the same pattern from noise.">
+  <meta property="og:title" content="PATTERN RETRIEVAL // WALLET IDENTITY PORTRAIT">
+  <meta property="og:description" content="Your wallet address is your identity. Enter any ETH address or ENS name to retrieve your unique on-chain portrait.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@adamilenich">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: #000;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 40px 20px 60px;
+      font-family: 'Share Tech Mono', monospace;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 640px;
+      background: #000;
+      border: 1px solid #111;
+      border-radius: 12px;
+      padding: 28px 24px;
+    }
+    .top-label {
+      font-size: 11px;
+      letter-spacing: .18em;
+      color: #00ff88;
+      margin-bottom: 4px;
+    }
+    .sub-label {
+      font-size: 10px;
+      letter-spacing: .12em;
+      color: #1a3a28;
+      margin-bottom: 20px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .inp {
+      flex: 1;
+      min-width: 0;
+      background: #080808;
+      border: 1px solid #1a1a1a;
+      border-radius: 6px;
+      color: #00ff88;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 13px;
+      padding: 10px 14px;
+      outline: none;
+      letter-spacing: .05em;
+      transition: border-color .2s;
+    }
+    .inp::placeholder { color: #1e1e1e; }
+    .inp:focus { border-color: #00ff88; }
+    .btn {
+      background: transparent;
+      border: 1px solid #00ff88;
+      border-radius: 6px;
+      color: #00ff88;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 11px;
+      letter-spacing: .1em;
+      padding: 10px 16px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s;
+    }
+    .btn:hover { background: #00ff8815; }
+    .btn-demo { border-color: #222; color: #333; }
+    .btn-demo:hover { background: #ffffff08; color: #555; }
+    .btn-dl { border-color: #004422; color: #006633; }
+    .btn-dl:hover { background: #00ff8808; color: #00aa44; }
+    .btn-dl.active { border-color: #00ff88; color: #00ff88; }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid #0d0d0d;
+    }
+    .status {
+      font-size: 11px;
+      letter-spacing: .12em;
+      color: #1a3a2a;
+      margin-top: 14px;
+      text-align: center;
+      min-height: 16px;
+      transition: color .3s;
+    }
+    .status.active { color: #00ff88; }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .meta-item { font-size: 10px; letter-spacing: .1em; color: #1e3a28; }
+    .meta-val { color: #00aa66; }
+    .divider { border: none; border-top: 1px solid #0f0f0f; margin: 18px 0 14px; }
+    .bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .hint { font-size: 10px; letter-spacing: .08em; color: #151515; }
+    .credit {
+      font-size: 10px;
+      letter-spacing: .1em;
+      color: #111;
+    }
+    .credit a { color: #1a3a2a; text-decoration: none; }
+    .credit a:hover { color: #00ff88; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-label">▸ PATTERN RETRIEVAL // WALLET IDENTITY PORTRAIT</div>
+  <div class="sub-label">every address has a pattern waiting to be retrieved</div>
+  <div class="row">
+    <input class="inp" id="addr" placeholder="0x... OR ENS NAME" maxlength="100" spellcheck="false" autocomplete="off"/>
+    <button class="btn" id="btn-gen">RETRIEVE ▸</button>
+    <button class="btn btn-demo" id="btn-demo">DEMO</button>
+    <button class="btn btn-dl" id="btn-dl">SAVE ↓</button>
+  </div>
+  <canvas id="cv" width="580" height="580"></canvas>
+  <div class="status" id="status">// ENTER WALLET ADDRESS TO RETRIEVE IDENTITY //</div>
+  <div class="meta" id="meta"></div>
+  <hr class="divider"/>
+  <div class="bottom-row">
+    <div class="hint">same address → same portrait · deterministic · on-chain identity</div>
+    <div class="credit">inspired by <a href="https://patternretrieval.app" target="_blank">@adamilenich</a></div>
+  </div>
+</div>
+
+<script>
+const SYMBOLS = ['█','▓','▒','░','■','□','▪','▫','◆','◇','○','●','◉','▸','▴','▾','◀','▶','╋','┼','╬','╪','╫','┤','├','┬','┴','┐','└','┘','┌','╔','╗','╚','╝','╠','╣','╦','╩','═','║','─','│','▌','▐','▄','▀','▬','▭','▮','▯','◘','◙'];
+const ASCII_SYMS = '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~';
+const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const ALL_SYMS = SYMBOLS.join('') + ASCII_SYMS + ALPHA;
+
+const PALETTES = [
+  ['#00ff88','#00cf66','#009944','#004422'],
+  ['#00cfff','#0099cc','#006699','#003344'],
+  ['#cc88ff','#9944cc','#662299','#330044'],
+  ['#ff4488','#cc2266','#991144','#440022'],
+  ['#ffaa00','#cc8800','#886600','#443300'],
+  ['#e8e8e8','#aaaaaa','#555555','#222222'],
+];
+const PAL_NAMES = ['GREEN','CYAN','VIOLET','PINK','AMBER','GRAY'];
+const FAM_NAMES = ['DENSE SYMBOLS','CONTAINERS','FLOATING MARKS','CROSSBARS','GHOSTS','ANGLES'];
+
+const DEMOS = [
+  '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+  '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+  '0xAb5801a7D398351b8bE11C439e05C5B3259aec9A',
+  'vitalik.eth',
+  'punk6529.eth',
+  'patternretrieval.eth',
+];
+
+function hash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h;
+}
+
+function seededRng(seed) {
+  let s = seed >>> 0;
+  return function(n) {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return n === undefined ? s / 4294967296 : s % n;
+  };
+}
+
+let lastAddr = '';
+
+function draw(addr) {
+  if (!addr.trim()) return;
+  lastAddr = addr.trim();
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const W = 580, H = 580;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+
+  const clean = addr.trim().toLowerCase();
+  const e0 = hash(clean);
+  const e1 = hash(clean + 'pr_v1');
+  const e2 = hash(clean.split('').reverse().join(''));
+  const e3 = hash(clean + clean.length);
+
+  const rng  = seededRng(e0);
+  const rng2 = seededRng(e1);
+  const rng3 = seededRng(e2);
+  const rng4 = seededRng(e3);
+
+  const palIdx  = e0 % PALETTES.length;
+  const palIdx2 = e1 % PALETTES.length;
+  const pal  = PALETTES[palIdx];
+  const pal2 = PALETTES[palIdx2];
+  const famIdx = e2 % FAM_NAMES.length;
+
+  const CELL = 14;
+  const COLS = Math.floor(W / CELL);
+  const ROWS = Math.floor(H / CELL);
+  const cx = W / 2, cy = H / 2;
+  const R = 268;
+
+  ctx.font = `${CELL - 1}px 'Share Tech Mono', monospace`;
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'center';
+
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const x = col * CELL + CELL / 2;
+      const y = row * CELL;
+      const dx = x - cx, dy = y + CELL / 2 - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > R) continue;
+
+      const t = dist / R;
+      const angle = Math.atan2(dy, dx);
+      const noiseVal =
+        (Math.sin(angle * (3 + e0 % 5)) * 0.5 + 0.5) * 0.4 +
+        (Math.cos(dist * 0.04 + e1 * 0.001) * 0.5 + 0.5) * 0.3 +
+        (rng() * 0.5 + rng2() * 0.3 + rng3() * 0.2) * 0.3;
+
+      let sym, color, alpha;
+      const zone = noiseVal;
+
+      if (t < 0.15) {
+        sym = ALL_SYMS[rng4(ALL_SYMS.length)];
+        color = pal2[0]; alpha = 0.1 + rng() * 0.2;
+      } else if (t < 0.5) {
+        if (zone > 0.65)      { sym = SYMBOLS[rng(SYMBOLS.length)];  color = pal[0]; alpha = 0.4 + rng() * 0.5; }
+        else if (zone > 0.4)  { sym = SYMBOLS[rng2(SYMBOLS.length)]; color = pal[1]; alpha = 0.3 + rng2() * 0.4; }
+        else                  { sym = ASCII_SYMS[rng3(ASCII_SYMS.length)]; color = pal[2]; alpha = 0.15 + rng3() * 0.3; }
+      } else if (t < 0.75) {
+        if (zone > 0.55)      { sym = SYMBOLS[rng4(SYMBOLS.length)]; color = pal[0]; alpha = 0.5 + rng4() * 0.45; }
+        else if (zone > 0.3)  { sym = SYMBOLS[rng(SYMBOLS.length)];  color = pal2[1] || pal[1]; alpha = 0.3 + rng() * 0.4; }
+        else                  { sym = ASCII_SYMS[rng2(ASCII_SYMS.length)]; color = pal[2]; alpha = 0.1 + rng2() * 0.2; }
+      } else {
+        if (zone > 0.5)  { sym = SYMBOLS[rng3(SYMBOLS.length)]; color = pal[0]; alpha = 0.6 + rng3() * 0.4; }
+        else             { sym = SYMBOLS[rng4(SYMBOLS.length)]; color = pal[1]; alpha = 0.2 + rng4() * 0.35; }
+      }
+
+      ctx.globalAlpha = Math.min(alpha, 1);
+      ctx.fillStyle = color;
+      ctx.fillText(sym, x, y);
+    }
+  }
+
+  ctx.globalAlpha = 1;
+
+  const short = addr.length > 16 ? addr.slice(0, 8) + '...' + addr.slice(-6) : addr;
+  const statusEl = document.getElementById('status');
+  statusEl.textContent = '▸ IDENTITY RETRIEVED — ' + short.toUpperCase();
+  statusEl.classList.add('active');
+
+  document.getElementById('meta').innerHTML =
+    `<span class="meta-item">PHOSPHOR <span class="meta-val">${PAL_NAMES[palIdx]}</span></span>` +
+    `<span class="meta-item">ACCENT <span class="meta-val">${PAL_NAMES[palIdx2]}</span></span>` +
+    `<span class="meta-item">FAMILY <span class="meta-val">${FAM_NAMES[famIdx]}</span></span>` +
+    `<span class="meta-item">ENTROPY <span class="meta-val">${e0.toString(16).toUpperCase().slice(0,8)}</span></span>`;
+
+  document.getElementById('btn-dl').classList.add('active');
+}
+
+document.getElementById('btn-gen').addEventListener('click', () => {
+  draw(document.getElementById('addr').value);
+});
+document.getElementById('addr').addEventListener('keydown', e => {
+  if (e.key === 'Enter') draw(document.getElementById('addr').value);
+});
+document.getElementById('btn-demo').addEventListener('click', () => {
+  const d = DEMOS[Math.floor(Math.random() * DEMOS.length)];
+  document.getElementById('addr').value = d;
+  draw(d);
+});
+document.getElementById('btn-dl').addEventListener('click', () => {
+  const cv = document.getElementById('cv');
+  const name = lastAddr ? lastAddr.slice(0, 12).replace(/[^a-zA-Z0-9]/g,'') : 'portrait';
+  const a = document.createElement('a');
+  a.download = `pattern-retrieval-${name}.png`;
+  a.href = cv.toDataURL('image/png');
+  a.click();
+});
+</script>
+</body>
+</html>
